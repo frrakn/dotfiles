@@ -4,7 +4,7 @@
 # Git completion comes with zsh.
 autoload -Uz compinit && compinit
 
-PROMPT='%B%F{yellow}%n%f %F{blue}%~%f %F{green}%(!.#.$)%f%b '
+PROMPT='%F{244}%D{%m-%d %H:%M}%f %B%F{yellow}%n%f %F{blue}%~%f %F{green}%(!.#.$)%f%b '
 
 export CLICOLOR=1
 export LSCOLORS=ExFxBxDxCxegedabagacad
