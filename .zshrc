@@ -17,13 +17,3 @@ alias refresh_zsh='source ~/.zshrc'
 function grp() {
   grep -rnI --exclude-dir=.git --color=auto "$1" ./
 }
-
-# Exported, so that a child shell can also go to the checkpoint.
-function checkpoint() {
-  export "frrakn_checkpoint_dir_$1=$PWD"
-}
-
-function gocheck() {
-  local variable_name="frrakn_checkpoint_dir_$1"
-  cd "${(P)variable_name}"
-}
