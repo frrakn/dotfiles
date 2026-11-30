@@ -5,7 +5,7 @@ set tabstop=2
 set shiftwidth=2
 set nu
 syntax on
-colo elflord
+colo habamax
 set smartindent
 set autoindent
 set cindent
