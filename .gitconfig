@@ -1,18 +1,15 @@
-[user]
-	name = Frank Chen
-	email = cheng.frank.chen@gmail.com
+# Shared across machines. Identity ([user]) stays in ~/.gitconfig, which
+# includes this file (see setup.sh).
 
 [alias]
 	st = status
 	ci = commit
 	br = branch -v
-	clpatch = !bash -lc 'clpatch $1' -
 	co = checkout
 	cp = cherry-pick
 	df = diff
 	ds = diff --staged
 	lg = log -p
-	cp = cherry-pick
 	lol = log --graph --decorate --pretty=oneline --abbrev-commit
 	lola = log --graph --decorate --pretty=oneline --abbrev-commit --all --date=local
 	ls = ls-files
@@ -36,24 +33,3 @@
 
 [push]
 	default = simple
-
-[difftool "Kaleidoscope"]
-    cmd = ksdiff --partial-changeset --relative-path \"$MERGED\" -- \"$LOCAL\" \"$REMOTE\"
-
-[diff]
-    tool = Kaleidoscope
-
-[difftool]
-    prompt = false
-
-[mergetool "Kaleidoscope"]
-    cmd = ksdiff --merge --output \"$MERGED\" --base \"$BASE\" -- \"$LOCAL\" --snapshot \"$REMOTE\" --snapshot
-    trustExitCode = true
-
-[mergetool]
-    prompt = false
-
-[merge]
-    tool = Kaleidoscope
-[credential]
-	helper = cache --timeout=3600000000

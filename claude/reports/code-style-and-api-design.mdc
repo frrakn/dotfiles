@@ -1,0 +1,251 @@
+---
+description: Language-agnostic code style and API design rules, adapted from the Google C++ Style Guide and the Google API Design Guide (AIPs). Each rule has a stable ID (for example C.3.2) for review comments.
+alwaysApply: false
+---
+
+# Code Style & API Design
+
+Sources: [Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html) (sections A and B) and [Google API Design Guide](https://docs.cloud.google.com/apis/design) (section C). Section C is generalized from network APIs to any API boundary. Rules that only apply to C++ or protobuf are removed. The remaining rules are written for any language, including TypeScript that is not strictly typed.
+
+**How to cite a rule:** `<section>.<part>.<rule>`. Example: `C.3.2` is section C (API design), part 3 (operations), rule 2. A section is a letter. Parts and rules are numbers. IDs are stable. Add a new rule at the end of its part. Do not renumber.
+
+**Force:** These are defaults for new and changed code, not hard rules. See A.2 for precedence and existing code.
+
+## A. Principles
+
+### A.1 Goals
+
+- **A.1.1** Optimize for the reader, not the writer. Code is read more often than it is written.
+- **A.1.2** Be consistent with the code around you. When no technical argument decides, consistency decides.
+- **A.1.3** Avoid constructs that are surprising, clever or dangerous.
+- **A.1.4** Use the idiomatic language feature and the library that the codebase already has. Add a new dependency last.
+- **A.1.5** Each rule must pull its weight. Do not add a rule, or a lint exception, for a problem that is rare.
+- **A.1.6** Performance can override a rule only with a measurement and a comment.
+- **A.1.7** A missing rule is not a permission. Use judgment.
+
+### A.2 Precedence and existing code
+
+- **A.2.1** Order: explicit user instruction, then formatter / linter / type-checker config, then a more specific rule file, then the existing convention of the file that you change, then this file.
+- **A.2.2** Apply this file to the code that you add or change, and fully to new files and new APIs. Existing code may not conform. This is expected.
+- **A.2.3** Make the code that you change a little cleaner each time. Keep the cleanup in proportion to the task: a one-line fix does not get a refactor of the file.
+- **A.2.4** A major refactor is a separate issue or MR, not part of another change.
+
+## B. Code style
+
+### B.1 Naming
+
+- **B.1.1** A name states the purpose to a reader from another team. The reader must not need the implementation.
+- **B.1.2** Name length follows scope. `i` is correct for three lines. An exported or long-lived thing gets a descriptive name.
+- **B.1.3** Do not abbreviate by deleting letters. Use only abbreviations that a reader outside the project knows.
+- **B.1.4** Write an acronym as one word: `startRpc`, `HttpServer`. Not `startRPC`.
+- **B.1.5** Use one case form for each identifier kind (type, function, variable, constant, file). Take it from the language convention and the existing code. Do not encode the type in the name.
+- **B.1.6** Use the same word for the same concept everywhere. Do not use vague names such as `info` or `instance`.
+- **B.1.7** A file name is specific and names the main thing the file defines: `httpServerLogs`, not `logs`.
+- **B.1.8** Use inclusive terms: `allowlist` / `denylist`, `primary` / `replica`. Use gender-neutral language.
+
+### B.2 Comments
+
+- **B.2.1** Prefer a clear name to a comment that explains an unclear name.
+- **B.2.2** Comment the reason, not the action. Do not restate the code.
+- **B.2.3** Each non-obvious type or module: say what it is for, how to use it, and its concurrency or lifecycle assumptions.
+- **B.2.4** Each non-obvious function: start with a verb ("Opens the file..."). Describe the use, not the implementation: inputs, outputs, null handling, whether it keeps or mutates an argument, and the cost if it is high.
+- **B.2.5** Document sentinel values and invariants on fields (`null` = not loaded, `-1` = no limit). Document each global: what it is and why it is global.
+- **B.2.6** Comment tricky or surprising code. Put the comment before the code.
+- **B.2.7** Format: `TODO(<issue ID>): <what>`. If there is no issue, name the contributor who is responsible: `TODO(<name>): <what>`. A TODO for the future names a date or an event.
+
+### B.3 Functions
+
+- **B.3.1** One function does one job. Consider a split above approximately 60 lines.
+- **B.3.2** Return results. Do not write results into a parameter. Do not mutate an argument; if you must, the name and comment say so.
+- **B.3.3** Order parameters: inputs first, then outputs or callbacks. Add a new input before the outputs, not at the end.
+- **B.3.4** A call site must be clear without the declaration. For an unclear argument, use the first that fits: a named constant, an enum instead of a boolean, an options object.
+- **B.3.5** An optional input is optional in the signature. Do not use a magic value.
+- **B.3.6** A default argument is a constant. It is not an expression that can give a different value on each call.
+- **B.3.7** Use an overload, or a parameter that accepts many types, only when the variants have the same meaning. Otherwise write separate named functions.
+- **B.3.8** A constructor does no I/O and cannot fail. For work that can fail, use a factory function.
+
+### B.4 Types and data
+
+- **B.4.1** Separate records from objects. A record is passive data with public fields. An object with invariants keeps its state private and exposes methods.
+- **B.4.2** Use named fields, not positional tuples, when the elements have a meaning.
+- **B.4.3** Prefer composition to inheritance. Inherit only for a true "is-a" relation. Mark each override explicitly.
+- **B.4.4** State the types on exported signatures and public fields. Let obvious local variables infer. Where the type checker is loose or off, state the shape at the boundary with an annotation, a schema check or a comment.
+- **B.4.5** Make conversions explicit and visible. Use the narrowest conversion that works. An unchecked cast (`as`, `any`) needs a comment with the reason.
+- **B.4.6** Make values, fields and parameters read-only where the language permits it.
+- **B.4.7** Pick a number type that fits the largest possible value, intermediate results included. In JavaScript, use `bigint` or a string above 2^53.
+
+### B.5 Scope and state
+
+- **B.5.1** Declare a variable in the narrowest scope, at first use, and initialize it in the declaration.
+- **B.5.2** Do not keep mutable state at global or module level. Module load must not depend on the load order of other modules.
+- **B.5.3** Export only the intended public API. All other symbols stay private to the file.
+- **B.5.4** Prefer free functions in a module to a class that only groups static functions.
+- **B.5.5** Import each symbol directly from the file that defines it. Do not rely on transitive re-exports.
+- **B.5.6** Each mutable object or resource has one owner. The code that creates it releases it. Shared mutable ownership needs a stated reason.
+- **B.5.7** A closure that outlives its scope captures only what it needs, and captures no value that changes later.
+
+### B.6 Control flow and errors
+
+- **B.6.1** Use one error mechanism in a layer: exceptions or result values, not both.
+- **B.6.2** A branch on an enum or a type tag handles every value, and has no `default` that hides a new value. Other `switch` statements have a `default`. A `default` that must not run fails loudly.
+- **B.6.3** Mark each intended fall-through between cases. Stacked empty labels are exempt.
+- **B.6.4** Put braces on every `if`, `else` and loop body.
+
+### B.7 Formatting
+
+- **B.7.1** The formatter and the linter own the layout. Run them. Do not format by hand. Do not disable a lint rule without a comment that gives the reason.
+- **B.7.2** Where no formatter applies: 80 columns, 2 spaces, no tabs, no trailing whitespace.
+- **B.7.3** Use blank lines only to show structure. Put none at the start or end of a block.
+- **B.7.4** Split a complex expression or argument into named variables.
+
+## C. API design
+
+Scope: an API is any boundary that other code calls. This includes a function, class or type that a package exports, an HTTP or RPC endpoint, and a message contract between services. The **caller** uses the API. The **provider** implements it. An **operation** is one unit that a caller can call: a function, a method, an endpoint or a message handler. A **service boundary** is an API whose caller and provider deploy separately. For the style of one function signature, see B.3. For the HTTP form of these rules, see C.8.
+
+### C.1 Resource model
+
+- **C.1.1** Design in this order: resources (the nouns of the domain), their hierarchy, the schema of each resource, then the operations.
+- **C.1.2** Model the domain, not the database schema or the internal structure of the provider.
+- **C.1.3** A resource has the same schema in every operation that accepts or returns it.
+- **C.1.4** An API that manages a resource provides Get for it. It provides List too, unless the resource is a singleton.
+- **C.1.5** Each resource has one canonical parent. References between resources have no cycles.
+- **C.1.6** Each resource has one canonical identifier. Results use it, also when the caller used an alias (`users/me`). For a new identifier format, use a path of collection and ID pairs: `publishers/123/books/les-miserables`. A collection ID is a plural camelCase noun. A resource ID uses lowercase letters, digits and hyphens, 63 characters maximum.
+- **C.1.7** Refer to another resource by its identifier, in a field named after that resource. Do not embed a copy of the resource.
+- **C.1.8** Each call is independent. The provider keeps no hidden per-caller state between calls, and a call does not rely on an earlier call from the same caller.
+
+### C.2 Names and fields
+
+- **C.2.1** B.1 applies. Use correct American English and familiar terms: `delete`, not `erase`.
+- **C.2.2** Field names that cross an API boundary have one case form in the whole API.
+- **C.2.3** Do not use prepositions: `errorReason`, not `reasonForError`. In an operation name, a preposition shows a missing field or a wrong verb: `searchBooks` with an `author` field, not `getBookByAuthor`.
+- **C.2.4** Put the adjective before the noun: `collectedItems`, not `itemsCollected`.
+- **C.2.5** A field is a noun or a state, not a verb: `disabled`, not `disable`. A boolean has no `is` prefix: `disabled`, `required`.
+- **C.2.6** A list field is plural. A single-value field is singular.
+- **C.2.7** A quantity has its unit in the name: `distanceKm`, `widthPx`.
+- **C.2.8** Do not use words that are reserved in common languages: `new`, `class`, `import`.
+- **C.2.9** Use the standard field names below only for their standard meaning. They are shown in snake_case; apply the case form of the API.
+
+| Field | Meaning |
+|---|---|
+| `name` | Canonical identifier of the resource. First field. |
+| `parent` | The owning resource, in List and Create inputs. |
+| `create_time`, `update_time`, `delete_time` | Set by the provider.`delete_time` is empty unless the resource is soft-deleted. |
+| `expire_time`, `purge_time` | The resource is not valid, or is not kept, after this time. Never earlier. |
+| `display_name`, `title` | `display_name`: mutable, set by the user, not unique, 63 characters maximum. `title`: the formal name. |
+| `given_name`, `family_name` | Names of persons. Not `first_name` / `last_name`. |
+| `page_size`, `page_token`, `next_page_token`, `total_size` | Pagination. See C.4. |
+| `filter`, `order_by`, `show_deleted` | List options. See C.4. |
+| `update_mask` | The fields that an Update changes. See C.3.5. |
+| `etag` | Version check for concurrent writes. See C.3.7. |
+| `request_id` | Caller-set ID that makes a retry safe. See C.3.10. |
+| `validate_only` | Validate the input and make no change. |
+
+### C.3 Operations
+
+- **C.3.1** Prefer the five standard operations: List, Get, Create, Update and Delete. Add a custom operation only when a standard operation cannot express the action. Do not bend a standard operation to fit.
+- **C.3.2** Standard operations have this shape:
+
+| Operation | Example | Input | Result |
+|---|---|---|---|
+| List | `listBooks` | `parent`, `page_size`, `page_token` | The resources and `next_page_token`. |
+| Get | `getBook` | `name` | The resource. |
+| Create | `createBook` | `parent`, the resource, an optional caller-set ID | The resource. |
+| Update | `updateBook` | The changed fields with the `name` of the resource, and `update_mask` | The resource. |
+| Delete | `deleteBook` | `name` | Nothing. The resource for a soft delete. |
+
+- **C.3.3** Required inputs are only the identifier (`name` or `parent`) and the resource. All other inputs are optional and have a documented default.
+- **C.3.4** Reads are consistent with writes. After a successful Create, Get returns the resource. After a successful Delete, Get returns `NOT_FOUND`.
+- **C.3.5** Update is a partial update, not a full replacement. Only the fields in `update_mask` change. With no mask, the fields that are present in the input change.
+- **C.3.6** Update does not set a state field directly. A state change with side effects is a custom operation: `publishBook`, `archiveBook`.
+- **C.3.7** For protection against concurrent writes, accept an `etag` on Update and Delete.
+- **C.3.8** Delete returns `FAILED_PRECONDITION` when child resources exist, unless the caller sets `force`.
+- **C.3.9** A custom operation name is a verb and a noun: `archiveBook`. It contains no standard verb and no `Async`.
+- **C.3.10** Across a service boundary, a mutation that callers retry accepts a caller-set `request_id`. A repeated ID does not repeat the effect.
+- **C.3.11** Across a service boundary, slow work returns immediately with a handle. The caller uses the handle to poll for progress and for the result. Do not hold the call open.
+- **C.3.12** An operation that reads does not change state.
+
+### C.4 Lists
+
+- **C.4.1** Every List paginates from the first release, with the fields in C.3.2. To add pagination later is a breaking change. Inside one process, a lazy iterator is an equivalent.
+- **C.4.2** Document the default `page_size`. Cap the maximum (Google uses 1000) and reduce larger values to the cap. A negative value returns `INVALID_ARGUMENT`.
+- **C.4.3** An empty `next_page_token` means the last page. The token is opaque. All other parameters must equal those of the call that returned the token.
+- **C.4.4** `order_by` is a comma-separated field list. Ascending is the default; a ` desc` suffix reverses it: `"create_time desc, name"`.
+- **C.4.5** Add `filter` and `order_by` only when there is a need. You cannot remove them later (C.6.3).
+- **C.4.6** List excludes soft-deleted resources unless the caller sets `show_deleted`.
+- **C.4.7** `total_size` is optional and can be an estimate. Document it if it is an estimate.
+
+### C.5 Errors
+
+- **C.5.1** Use one error shape for the whole API: a canonical `code`, a `message`, and `details`. The details hold a machine-readable `reason` (UPPER_SNAKE_CASE, 63 characters maximum), a `domain`, and `metadata` for the dynamic values. In a library, this is one error type or one result type.
+- **C.5.2** Callers branch on `code` and `reason`, never on the message text. The message is short, tells a developer what to do, and shows no implementation details.
+- **C.5.3** Use the canonical codes:
+
+| Code | Use when |
+|---|---|
+| `INVALID_ARGUMENT` | The input is wrong, whatever the system state. |
+| `FAILED_PRECONDITION` | The input is valid, but the system state does not permit the operation. |
+| `UNAUTHENTICATED` | The credentials are missing or not valid. |
+| `PERMISSION_DENIED` | The caller does not have access. |
+| `NOT_FOUND` | The resource does not exist. See C.5.4. |
+| `ALREADY_EXISTS` | A Create uses an ID that exists. |
+| `ABORTED` | A concurrency conflict, such as an `etag` mismatch. |
+| `RESOURCE_EXHAUSTED` | A quota or rate limit is reached. |
+| `INTERNAL` | A defect in the provider. |
+| `UNAVAILABLE` | A temporary failure. See C.5.6. |
+| `DEADLINE_EXCEEDED` | The deadline passed before the work was complete. |
+
+- **C.5.4** Check permission before existence. A caller without access gets `PERMISSION_DENIED` whether the resource exists or not.
+- **C.5.5** Do not return partial success. If one call must report a result for each item, use a handle (C.3.11) that lists the failures.
+- **C.5.6** Across a service boundary, callers retry `UNAVAILABLE` only, with backoff.
+
+### C.6 Compatibility and versioning
+
+- **C.6.1** Existing callers continue to work for the full life of a major version.
+- **C.6.2** Safe changes: add an operation, a resource, an optional field, or a value to an enum that only inputs use. For an enum in a result, document that new values can appear.
+- **C.6.3** Breaking changes. Do not make them in a major version:
+  - Remove or rename something. To rename, add the new name and keep the old name.
+  - Change the type of a field, or the format of its value.
+  - Add a required field to an existing input or resource.
+  - Change a default value, or the format of a resource name.
+  - Change visible behaviour that reasonable caller code relies on.
+- **C.6.4** A new field that the caller sets has a default that keeps the old behaviour. A field that the provider populated stays populated.
+- **C.6.5** Callers see only the major version: `v1` in the package version, the module path or the URL. Mark an unstable version as `v1alpha` or `v1beta`.
+- **C.6.6** A new major version does not depend on the old one. The two versions run together for a published deprecation period.
+- **C.6.7** Deprecate before you remove. Mark the element as deprecated. The comment starts with `Deprecated:` and names the alternative.
+- **C.6.8** C.6.1 to C.6.7 protect callers that you cannot change. When every caller is in the same repository, a breaking change is permitted if the same change updates all the callers.
+
+### C.7 Documentation
+
+- **C.7.1** Document every public element, also when it looks obvious: operation, type, field and enum value. Use no jargon and no internal notes.
+- **C.7.2** For each operation, add to B.2.4: the errors that the caller must handle, the side effects, and whether the operation is idempotent.
+- **C.7.3** For each field, state what applies: unit, format, range and whether the limits are included, length limits, default, required or optional, and whether the provider sets it.
+
+### C.8 HTTP mapping
+
+- **C.8.1** Map the standard operations to HTTP as follows:
+
+| Operation | HTTP | Body |
+|---|---|---|
+| List | `GET /{parent}/books` | None. The inputs are query parameters. |
+| Get | `GET /{name}` | None. |
+| Create | `POST /{parent}/books` | The resource. |
+| Update | `PATCH /{name}`, not `PUT` | The changed fields. |
+| Delete | `DELETE /{name}` | None. |
+
+- **C.8.2** A custom operation uses `GET` to read and `POST` for a mutation or a side effect. Put the verb last in the URL: `POST /books/123:archive`, or `/books/123/archive` where the router reserves `:`.
+- **C.8.3** Map the error codes (C.5.3) to HTTP status as follows:
+
+| HTTP | Codes |
+|---|---|
+| 400 | `INVALID_ARGUMENT`, `FAILED_PRECONDITION` |
+| 401 | `UNAUTHENTICATED` |
+| 403 | `PERMISSION_DENIED` |
+| 404 | `NOT_FOUND` |
+| 409 | `ALREADY_EXISTS`, `ABORTED` |
+| 429 | `RESOURCE_EXHAUSTED` |
+| 500 | `INTERNAL` |
+| 503 | `UNAVAILABLE` |
+| 504 | `DEADLINE_EXCEEDED` |
+
+- **C.8.4** Put the major version first in the path: `/v1/publishers/123/books`.
+- **C.8.5** The path after the version is the canonical identifier of the resource (C.1.6).
